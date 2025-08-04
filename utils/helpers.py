@@ -102,6 +102,145 @@ def paginate_data(data: List[Dict], page_size: int = 10):
     
     return page_data, st.session_state.current_page, total_pages
 
+def get_category_color(category: str) -> Dict[str, str]:
+    """Get modern color scheme for book category"""
+    category_colors = {
+        'fiction': {'bg': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 'accent': '#667eea', 'text': '#ffffff'},
+        'non-fiction': {'bg': 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', 'accent': '#f093fb', 'text': '#ffffff'},
+        'educational': {'bg': 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', 'accent': '#4facfe', 'text': '#ffffff'},
+        'religious': {'bg': 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', 'accent': '#43e97b', 'text': '#ffffff'},
+        'biography': {'bg': 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)', 'accent': '#fa709a', 'text': '#ffffff'},
+        'history': {'bg': 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)', 'accent': '#a8edea', 'text': '#2c3e50'},
+        'science': {'bg': 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)', 'accent': '#fcb69f', 'text': '#2c3e50'},
+        'children': {'bg': 'linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%)', 'accent': '#fbc2eb', 'text': '#2c3e50'},
+        'poetry': {'bg': 'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)', 'accent': '#84fab0', 'text': '#2c3e50'},
+        'philosophy': {'bg': 'linear-gradient(135deg, #cfd9df 0%, #e2ebf0 100%)', 'accent': '#cfd9df', 'text': '#2c3e50'},
+        'other': {'bg': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 'accent': '#667eea', 'text': '#ffffff'}
+    }
+    
+    category_key = category.lower().strip() if category else 'other'
+    return category_colors.get(category_key, category_colors['other'])
+
+def create_modern_book_card(book: Dict[str, Any], show_actions: bool = False) -> str:
+    """Create modern book card HTML"""
+    # Clean and validate book data
+    name = str(book.get('name', 'Unknown Book')).strip() or 'Unknown Book'
+    author = str(book.get('author') or '').strip() or 'Unknown Author'
+    
+    # Get actual category from book data
+    category = str(book.get('category') or 'Other').strip()
+    if not category or category == 'None':
+        category = 'Other'
+    
+    isbn = str(book.get('isbn', '')).strip() or 'No ISBN'
+    
+    try:
+        stock = int(book.get('stock_quantity', 0) or 0)
+        price = float(book.get('selling_price', 0) or 0)
+    except (ValueError, TypeError):
+        stock = 0
+        price = 0.0
+    
+    colors = get_category_color(category)
+    
+    # Stock status
+    if stock > 10:
+        stock_status = f'<span style="color: #4caf50; font-weight: bold;">✅ In Stock ({stock})</span>'
+    elif stock > 0:
+        stock_status = f'<span style="color: #ff9800; font-weight: bold;">⚠️ Low Stock ({stock})</span>'
+    else:
+        stock_status = '<span style="color: #f44336; font-weight: bold;">❌ Out of Stock</span>'
+    
+    card_html = f"""
+    <div style="
+        background: {colors['bg']};
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin: 1rem 0;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255,255,255,0.2);
+    " class="modern-book-card">
+        
+        <!-- Category Badge -->
+        <div style="
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.2);
+            color: {colors['text']};
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            backdrop-filter: blur(10px);
+">{category.title()}</div>
+        
+        <!-- Main Content -->
+        <div style="margin-top: 1rem;">
+            <h3 style="
+                color: {colors['text']};
+                margin: 0 0 0.5rem 0;
+                font-size: 1.4rem;
+                font-weight: bold;
+                line-height: 1.3;
+            ">📖 {name}</h3>
+            
+            <p style="
+                color: {colors['text']};
+                margin: 0 0 1rem 0;
+                font-size: 1rem;
+                opacity: 0.9;
+">✍️ {author}</p>
+            
+            <!-- Info Grid -->
+            <div style="
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+                margin: 1rem 0;
+            ">
+                <div>
+                    <div style="color: {colors['text']}; font-size: 0.9rem; opacity: 0.8;">ISBN</div>
+                    <div style="
+                        color: {colors['text']};
+                        font-weight: bold;
+                        background: rgba(255,255,255,0.2);
+                        padding: 0.3rem 0.6rem;
+                        border-radius: 8px;
+                        font-family: monospace;
+                        margin-top: 0.2rem;
+                    ">{isbn}</div>
+                </div>
+                <div>
+                    <div style="color: {colors['text']}; font-size: 0.9rem; opacity: 0.8;">Price</div>
+                    <div style="
+                        color: {colors['text']};
+                        font-weight: bold;
+                        font-size: 1.2rem;
+                        margin-top: 0.2rem;
+                    ">₹{price:,.0f}</div>
+                </div>
+            </div>
+            
+            <!-- Stock Status -->
+            <div style="
+                background: rgba(255,255,255,0.2);
+                padding: 0.8rem;
+                border-radius: 12px;
+                margin-top: 1rem;
+                backdrop-filter: blur(10px);
+            ">
+                {stock_status}
+            </div>
+        </div>
+    </div>
+    """
+    
+    return card_html
+
 def filter_data(data: List[Dict], search_term: str, search_fields: List[str]) -> List[Dict]:
     """Filter data based on search term"""
     if not search_term:
@@ -117,6 +256,14 @@ def filter_data(data: List[Dict], search_term: str, search_fields: List[str]) ->
                 break
     
     return filtered_data
+
+def filter_by_isbn(data: List[Dict], isbn_term: str) -> List[Dict]:
+    """Filter data specifically by ISBN"""
+    if not isbn_term:
+        return data
+    
+    isbn_term = isbn_term.lower().strip()
+    return [item for item in data if isbn_term in str(item.get('isbn', '')).lower()]
 
 def export_to_csv(data: List[Dict], filename: str = "") -> bytes:
     """Export data to CSV"""
@@ -160,6 +307,53 @@ def get_low_stock_books(books: List[Dict], threshold: int = 5) -> List[Dict]:
             })
     
     return low_stock_books
+
+def create_filter_ui(books: List[Dict]) -> Dict[str, Any]:
+    """Create comprehensive filter UI for books"""
+    col1, col2, col3, col4 = st.columns([3, 1, 1, 1])
+    
+    with col1:
+        search_term = st.text_input("🔍 Search books...", placeholder="Enter book name, author, category")
+    
+    with col2:
+        isbn_filter = st.text_input("📖 ISBN Filter", placeholder="Enter ISBN")
+    
+    with col3:
+        language_options = ["All"] + list(set(book.get('language', 'English') for book in books))
+        language_filter = st.selectbox("Language", language_options)
+    
+    with col4:
+        category_options = ["All"] + list(set(book.get('category', 'Uncategorized') for book in books))
+        category_filter = st.selectbox("Category", category_options)
+    
+    return {
+        'search_term': search_term,
+        'isbn_filter': isbn_filter,
+        'language_filter': language_filter,
+        'category_filter': category_filter
+    }
+
+def apply_book_filters(books: List[Dict], filters: Dict[str, Any]) -> List[Dict]:
+    """Apply all filters to book list"""
+    filtered_books = books
+    
+    # Apply search filter
+    if filters['search_term']:
+        filtered_books = filter_data(filtered_books, filters['search_term'], ['name', 'author', 'category'])
+    
+    # Apply ISBN filter
+    if filters['isbn_filter']:
+        filtered_books = filter_by_isbn(filtered_books, filters['isbn_filter'])
+    
+    # Apply language filter
+    if filters['language_filter'] != "All":
+        filtered_books = [book for book in filtered_books if book.get('language', 'English') == filters['language_filter']]
+    
+    # Apply category filter
+    if filters['category_filter'] != "All":
+        filtered_books = [book for book in filtered_books if book.get('category', 'Uncategorized') == filters['category_filter']]
+    
+    return filtered_books
 
 def searchable_selectbox(label: str, options: List[str], key: str = "", placeholder: str = "Type to search...") -> Optional[str]:
     """Create a searchable selectbox with filtering"""
